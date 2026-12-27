@@ -1,0 +1,11 @@
+# IDE
+.idea/
+
+# Originales locales pesados (la web usa las versiones de Fotitos/web y Videitos/web)
+/Fotitos/[0-9][0-9][0-9][0-9]/
+/Videitos/[0-9][0-9][0-9][0-9]/
+
+# Archivos temporales
+*.tmp
+*.tmp.*
+.DS_Store

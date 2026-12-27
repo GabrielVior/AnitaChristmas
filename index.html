@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Feliz Navidad, Anita 🎄</title>
+  <meta name="description" content="Un regalo navideño de Gabriel para Anita" />
+  <meta name="theme-color" content="#b71c1c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ===== PORTADA: REGALO ===== -->
+  <div id="gift-screen" class="gift-screen">
+    <div class="snow" id="snow" aria-hidden="true"></div>
+
+    <div class="luces" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="gift-wrapper">
+      <div class="gift-stage">
+        <div class="gift-sparkles" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="gift-shadow" aria-hidden="true"></div>
+
+        <div class="gift-box" id="gift-box" role="button" tabindex="0" aria-label="Abrir regalo">
+          <div class="lid" id="lid">
+            <div class="lid-ribbon"></div>
+            <div class="bow">
+              <div class="tail tail-left"></div>
+              <div class="tail tail-right"></div>
+              <div class="loop loop-left"></div>
+              <div class="loop loop-right"></div>
+              <div class="knot"></div>
+            </div>
+          </div>
+          <div class="box">
+            <div class="ribbon-v"></div>
+            <div class="ribbon-h"></div>
+            <div class="luz-interior" id="luz"></div>
+          </div>
+          <div class="gift-tag" aria-hidden="true">Para ti</div>
+        </div>
+      </div>
+
+      <div class="gift-text" id="gift-text">
+        <h1>Feliz Navidad,<br><span>Anita</span> ❤️</h1>
+        <p class="gift-sub">Un regalito para una persona maravillosa</p>
+        <p class="gift-hint">Toca el regalo para abrirlo</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="confetti-container" id="confetti" aria-hidden="true"></div>
+
+  <!-- ===== RECORRIDO: Carta → Momentos Especiales → Álbum ===== -->
+  <div id="app" class="app hidden" aria-hidden="true">
+
+    <!-- Paso 1: Carta -->
+    <section id="section-carta" class="section active">
+      <div class="carta-wrapper" id="carta-wrapper">
+        <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Abrir carta">
+          <div class="envelope-back"></div>
+          <div class="envelope-front" id="envelope-front">
+            <div class="seal">❤</div>
+          </div>
+        </div>
+        <p class="envelope-hint" id="envelope-hint">👉 Toca el sobre para abrir mi carta</p>
+      </div>
+    </section>
+
+    <!-- Paso 2: Momentos Especiales -->
+    <section id="section-especiales" class="section">
+      <div class="section-header">
+        <h2>✨ Momentos Especiales</h2>
+        <p class="sub">Recuerdos que quiero guardar para siempre</p>
+      </div>
+      <div class="special-grid" id="special-grid"></div>
+
+      <div class="nav-controles">
+        <button class="nav-btn btn-gris" id="btn-especiales-atras" type="button">← Atrás</button>
+        <button class="nav-btn" id="btn-especiales-siguiente" type="button">Siguiente →</button>
+      </div>
+    </section>
+
+    <!-- Paso 3: Álbum -->
+    <section id="section-album" class="section">
+      <div class="section-header">
+        <h2>📸 Nuestro Álbum</h2>
+        <p class="sub">Todos nuestros momentos juntos, en orden cronológico</p>
+        <div class="album-meta" id="album-meta" aria-live="polite"></div>
+        <p class="album-hint">👉 Toca una foto o video para verlo y desliza para pasar al siguiente</p>
+      </div>
+      <div class="album-top-nav">
+        <button class="nav-btn btn-gris btn-pequeno" id="btn-album-atras-top" type="button">← Atrás</button>
+      </div>
+      <div class="album-years" id="album-years"></div>
+
+      <div class="nav-controles">
+        <button class="nav-btn btn-gris" id="btn-album-atras" type="button">← Atrás</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Carta a pantalla completa (fuera de las secciones para que no la recorte ningún contenedor) -->
+  <div class="letter" id="letter" role="dialog" aria-modal="true" aria-label="Carta para Anita" aria-hidden="true">
+    <div class="letter-content">
+      <h3>Para mi Anita ❤️</h3>
+      <div class="letter-text" id="letter-text"></div>
+    </div>
+    <div class="letter-actions">
+      <button class="nav-btn btn-gris" id="close-letter" type="button">Cerrar carta</button>
+      <button class="nav-btn" id="btn-carta-siguiente" type="button">Siguiente →</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/album-fotos-dinamico.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
