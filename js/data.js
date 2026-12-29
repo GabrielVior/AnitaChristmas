@@ -22,7 +22,7 @@ const MOMENTOS_ESPECIALES = [
   { video: "VID_20260612_142215", titulo: "Vamos a comer perros al valleeee", texto: "" },
   { video: "VID_20260623_112733", titulo: "Microsegundos de debate político", texto: "" },
   { video: "VID_20260909_185323", titulo: "Gabriel con colitas", texto: "Me encantó dejarme y ver tu cara de felicidad" },
-  { video: "VID_20260916_124136", titulo: "Te gasto la RAAAM", texto: "Ibamos hasta combinados" },
+  { video: "VID_20260916_124136", titulo: "Te gasto la RAAAM", texto: "Íbamos hasta combinados" },
   { video: "VID_20260929_174212", titulo: "Mi cumpleañoss", texto: "Una sorpresa maravillosa que jamás olvidaré. Me llenaste el día de alegría" },
   { video: "20261023_145518", titulo: "Un día random, una cita increíble", texto: "" },
   { video: "20261031_171029", titulo: "Fiesta de Halloween en casa de Naudy", texto: "Me encanta ir disfrazados juntos" },
