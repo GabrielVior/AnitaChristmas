@@ -2457,6 +2457,69 @@ const ALBUM_FOTOS_DINAMICO = [
     "duracion": "0:28",
     "descripcion": "",
     "poster": "Videitos/web/posters/2026/20261218_214646.jpg"
+  },
+  {
+    "year": 2026,
+    "mes": "Diciembre",
+    "mesNum": 12,
+    "fecha": "26 Dic 2026",
+    "tipo": "foto",
+    "src": "Fotitos/web/2026/IMG_20261226_190550.webp",
+    "descripcion": ""
+  },
+  {
+    "year": 2026,
+    "mes": "Diciembre",
+    "mesNum": 12,
+    "fecha": "26 Dic 2026",
+    "tipo": "foto",
+    "src": "Fotitos/web/2026/IMG_20261226_190551.webp",
+    "descripcion": ""
+  },
+  {
+    "year": 2026,
+    "mes": "Diciembre",
+    "mesNum": 12,
+    "fecha": "26 Dic 2026",
+    "tipo": "foto",
+    "src": "Fotitos/web/2026/IMG_20261226_190554.webp",
+    "descripcion": ""
+  },
+  {
+    "year": 2026,
+    "mes": "Diciembre",
+    "mesNum": 12,
+    "fecha": "26 Dic 2026",
+    "tipo": "foto",
+    "src": "Fotitos/web/2026/IMG_20261226_190611.webp",
+    "descripcion": ""
+  },
+  {
+    "year": 2026,
+    "mes": "Diciembre",
+    "mesNum": 12,
+    "fecha": "26 Dic 2026",
+    "tipo": "foto",
+    "src": "Fotitos/web/2026/IMG_20261226_190615.webp",
+    "descripcion": ""
+  },
+  {
+    "year": 2026,
+    "mes": "Diciembre",
+    "mesNum": 12,
+    "fecha": "26 Dic 2026",
+    "tipo": "foto",
+    "src": "Fotitos/web/2026/IMG_20261226_190618.webp",
+    "descripcion": ""
+  },
+  {
+    "year": 2026,
+    "mes": "Diciembre",
+    "mesNum": 12,
+    "fecha": "26 Dic 2026",
+    "tipo": "foto",
+    "src": "Fotitos/web/2026/IMG_20261226_190620.webp",
+    "descripcion": ""
   }
 ];
 
