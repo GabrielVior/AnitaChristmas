@@ -5,6 +5,10 @@
 /Fotitos/[0-9][0-9][0-9][0-9]/
 /Videitos/[0-9][0-9][0-9][0-9]/
 
+# Carpeta de selección personal y exportaciones pesadas a 60 fps
+/Videitos/Especiales/
+/Videitos/web/**/*-60fps*.mp4
+
 # Archivos temporales
 *.tmp
 *.tmp.*

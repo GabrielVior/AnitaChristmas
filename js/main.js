@@ -343,7 +343,7 @@
 
     if (header) elementos.push(header);
     seccion
-      .querySelectorAll(".special-card, .album-top-nav, .album-year-title, .album-month-title, .photo-grid")
+      .querySelectorAll(".stories-cover, .album-top-nav, .album-year-title, .album-month-title, .photo-grid")
       .forEach((el) => elementos.push(el));
     if (nav) elementos.push(nav);
 
@@ -372,6 +372,10 @@
     const actual = document.querySelector(".section.active");
     const destino = document.getElementById(id);
     if (!actual || !destino || actual === destino) return;
+
+    if (id !== "section-especiales" && historiasAbiertas) {
+      cerrarHistorias();
+    }
 
     actual.classList.remove("active");
     destino.classList.add("active");
@@ -805,75 +809,880 @@
   }
 
   /* ==========================================================================
-     7. MOMENTOS ESPECIALES
+     7. MOMENTOS ESPECIALES (HISTORIAS)
      ========================================================================== */
-  const specialGrid = document.getElementById("special-grid");
+  const storiesCoverHost = document.getElementById("stories-cover");
 
-  function renderEspeciales() {
-    const momentos =
+  let historias = [];
+  let segmentos = [];
+  let historiaActual = 0;
+  let historiasAbiertas = false;
+  let enOutro = false;
+  let silenciado = false;
+  let ultimoFocoHistorias = null;
+  let rafProgreso = null;
+
+  // Estado del gesto táctil / ratón
+  let holdTimer = null;
+  let punteroActivo = false;
+  let punteroId = null;
+  let punteroInicioX = 0;
+  let punteroInicioY = 0;
+  let punteroInicioTiempo = 0;
+  let punteroMovido = false;
+  let sosteniendo = false;
+
+  function obtenerVideosDelAlbum() {
+    const medios = Array.isArray(window.ALBUM_FOTOS_DINAMICO)
+      ? window.ALBUM_FOTOS_DINAMICO
+      : [];
+    const mapa = new Map();
+
+    medios.forEach((medio, orden) => {
+      if (!medio || medio.tipo !== "video" || !medio.src) return;
+
+      const nombre = medio.src.split("/").pop() || "";
+      const base = nombre.replace(/\.[^.]+$/, "");
+      if (base) mapa.set(base, { medio, orden });
+    });
+
+    return mapa;
+  }
+
+  function construirHistorias() {
+    const configuradas =
       typeof MOMENTOS_ESPECIALES !== "undefined" && Array.isArray(MOMENTOS_ESPECIALES)
         ? MOMENTOS_ESPECIALES
         : [];
+    const videos = obtenerVideosDelAlbum();
+    const lista = [];
+    const vistos = new Set();
 
-    specialGrid.textContent = "";
+    configuradas.forEach((config) => {
+      if (!config) return;
 
-    const galeria = [];
+      const id = String(
+        typeof config === "string" ? config : (config.video || config.id || "")
+      ).trim().replace(/\.[^.]+$/, "");
+      if (!id || vistos.has(id)) return;
 
-    momentos.forEach((momento) => {
-      if (!momento || !momento.src) return;
-
-      const titulo = momento.titulo || "Momento especial";
-      const fecha = momento.fecha || "";
-      const descripcion = momento.descripcion || "";
-      const item = {
-        tipo: "foto",
-        src: momento.src,
-        alt: titulo,
-        caption: [titulo, fecha].filter(Boolean).join(" · ")
-      };
-      const indice = galeria.length;
-      galeria.push(item);
-
-      const card = document.createElement("article");
-      card.className = "special-card";
-      card.setAttribute("role", "button");
-      card.tabIndex = 0;
-      card.setAttribute("aria-label", "Ver foto de " + titulo);
-
-      card.appendChild(crearImagen(item.src, titulo, "", true));
-
-      const body = document.createElement("div");
-      body.className = "special-body";
-
-      if (fecha) {
-        const chip = document.createElement("span");
-        chip.className = "special-chip";
-        chip.textContent = fecha;
-        body.appendChild(chip);
+      const entrada = videos.get(id);
+      if (!entrada) {
+        console.warn("⚠️  Video de Momentos Especiales no encontrado en el álbum:", id);
+        return;
       }
 
-      const h3 = document.createElement("h3");
-      h3.textContent = titulo;
-      body.appendChild(h3);
+      vistos.add(id);
+      const medio = entrada.medio;
 
-      const p = document.createElement("p");
-      p.textContent = descripcion;
-      body.appendChild(p);
+      lista.push({
+        id,
+        orden: entrada.orden,
+        src: medio.src,
+        poster: medio.poster || "",
+        fecha: String((config && config.fecha) || medio.fecha || "").trim(),
+        titulo: String((config && config.titulo) || "").trim(),
+        texto: String((config && config.texto) || "").trim()
+      });
+    });
 
-      card.appendChild(body);
+    // Orden cronológico según la posición en el álbum
+    lista.sort((a, b) => a.orden - b.orden);
+    return lista;
+  }
 
-      const abrir = () =>
-        abrirModalFoto(item.src, item.alt, item.caption, galeria, indice);
-      card.addEventListener("click", abrir);
-      card.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          abrir();
+  /* ---------- Reproductor de historias (overlay) ---------- */
+  const storiesEl = document.createElement("div");
+  storiesEl.className = "stories";
+  storiesEl.id = "stories";
+  storiesEl.tabIndex = -1;
+  storiesEl.setAttribute("role", "dialog");
+  storiesEl.setAttribute("aria-modal", "true");
+  storiesEl.setAttribute("aria-label", "Historias de Gabriel y Anita");
+  storiesEl.setAttribute("aria-hidden", "true");
+
+  const storiesShell = document.createElement("div");
+  storiesShell.className = "stories-shell";
+
+  const storiesBg = document.createElement("img");
+  storiesBg.className = "stories-bg";
+  storiesBg.alt = "";
+  storiesBg.decoding = "async";
+  storiesBg.setAttribute("aria-hidden", "true");
+
+  const storiesScrim = document.createElement("div");
+  storiesScrim.className = "stories-scrim";
+  storiesScrim.setAttribute("aria-hidden", "true");
+
+  const storiesProgress = document.createElement("div");
+  storiesProgress.className = "stories-progress";
+  storiesProgress.setAttribute("role", "progressbar");
+  storiesProgress.setAttribute("aria-label", "Progreso de la historia");
+  storiesProgress.setAttribute("aria-valuemin", "0");
+  storiesProgress.setAttribute("aria-valuemax", "100");
+  storiesProgress.setAttribute("aria-valuenow", "0");
+
+  const storiesTopbar = document.createElement("header");
+  storiesTopbar.className = "stories-topbar";
+
+  const closeStoriesBtn = document.createElement("button");
+  closeStoriesBtn.className = "stories-close";
+  closeStoriesBtn.type = "button";
+  closeStoriesBtn.setAttribute("aria-label", "Cerrar historias");
+  closeStoriesBtn.textContent = "✕";
+
+  const storiesUser = document.createElement("div");
+  storiesUser.className = "stories-user";
+
+  const storiesAvatar = document.createElement("span");
+  storiesAvatar.className = "stories-avatar";
+  storiesAvatar.setAttribute("aria-hidden", "true");
+  storiesAvatar.textContent = "G";
+
+  const storiesUserText = document.createElement("div");
+  storiesUserText.className = "stories-user-text";
+
+  const storiesName = document.createElement("strong");
+  storiesName.className = "stories-name";
+  storiesName.textContent = "Gabriel & Anita";
+
+  const storiesSub = document.createElement("span");
+  storiesSub.className = "stories-sub";
+  storiesSub.textContent = "Nuestros momentos";
+
+  storiesUserText.append(storiesName, storiesSub);
+  storiesUser.append(storiesAvatar, storiesUserText);
+
+  const storiesActions = document.createElement("div");
+  storiesActions.className = "stories-actions";
+
+  const pauseStoriesBtn = document.createElement("button");
+  pauseStoriesBtn.className = "stories-icon-btn stories-pause-btn";
+  pauseStoriesBtn.type = "button";
+  pauseStoriesBtn.setAttribute("aria-label", "Pausar historia");
+  pauseStoriesBtn.textContent = "⏸";
+
+  const muteStoriesBtn = document.createElement("button");
+  muteStoriesBtn.className = "stories-icon-btn stories-mute-btn";
+  muteStoriesBtn.type = "button";
+  muteStoriesBtn.setAttribute("aria-label", "Silenciar audio");
+  muteStoriesBtn.setAttribute("aria-pressed", "false");
+  muteStoriesBtn.textContent = "🔊";
+
+  storiesActions.append(pauseStoriesBtn, muteStoriesBtn);
+  storiesTopbar.append(closeStoriesBtn, storiesUser, storiesActions);
+
+  const storiesStage = document.createElement("div");
+  storiesStage.className = "stories-stage";
+
+  const storiesVideo = document.createElement("video");
+  storiesVideo.className = "stories-video";
+  storiesVideo.playsInline = true;
+  storiesVideo.preload = "auto";
+  storiesVideo.setAttribute("playsinline", "");
+  storiesVideo.setAttribute("webkit-playsinline", "");
+  storiesVideo.setAttribute("aria-label", "Video de la historia");
+  storiesStage.appendChild(storiesVideo);
+
+  const storiesLoader = document.createElement("div");
+  storiesLoader.className = "stories-loader";
+  storiesLoader.hidden = true;
+  storiesLoader.setAttribute("aria-hidden", "true");
+  const storiesLoaderDot = document.createElement("span");
+  storiesLoader.appendChild(storiesLoaderDot);
+
+  const bigPlayBtn = document.createElement("button");
+  bigPlayBtn.className = "stories-bigplay";
+  bigPlayBtn.type = "button";
+  bigPlayBtn.setAttribute("aria-label", "Reproducir historia");
+  bigPlayBtn.textContent = "▶";
+  bigPlayBtn.hidden = true;
+
+  const storiesError = document.createElement("div");
+  storiesError.className = "stories-error";
+  storiesError.hidden = true;
+  storiesError.textContent = "No se pudo reproducir este video.\nToca › para continuar.";
+
+  // Solo se precarga la siguiente historia (metadatos) para no descargar de más
+  const videoPrecarga = document.createElement("video");
+  videoPrecarga.className = "stories-preload";
+  videoPrecarga.preload = "metadata";
+  videoPrecarga.muted = true;
+  videoPrecarga.playsInline = true;
+  videoPrecarga.hidden = true;
+  videoPrecarga.setAttribute("playsinline", "");
+  videoPrecarga.setAttribute("aria-hidden", "true");
+  videoPrecarga.tabIndex = -1;
+
+  const prevStoryBtn = document.createElement("button");
+  prevStoryBtn.className = "stories-arrow stories-arrow-prev";
+  prevStoryBtn.type = "button";
+  prevStoryBtn.setAttribute("aria-label", "Historia anterior");
+  prevStoryBtn.textContent = "‹";
+
+  const nextStoryBtn = document.createElement("button");
+  nextStoryBtn.className = "stories-arrow stories-arrow-next";
+  nextStoryBtn.type = "button";
+  nextStoryBtn.setAttribute("aria-label", "Siguiente historia");
+  nextStoryBtn.textContent = "›";
+
+  const storiesFooter = document.createElement("footer");
+  storiesFooter.className = "stories-footer";
+
+  const storiesFooterMeta = document.createElement("div");
+  storiesFooterMeta.className = "stories-footer-meta";
+
+  const storiesDate = document.createElement("span");
+  storiesDate.className = "stories-date";
+
+  const storiesPosition = document.createElement("span");
+  storiesPosition.className = "stories-position";
+
+  storiesFooterMeta.append(storiesDate, storiesPosition);
+
+  const storiesTitle = document.createElement("h3");
+  storiesTitle.className = "stories-title";
+  storiesTitle.hidden = true;
+
+  const storiesText = document.createElement("p");
+  storiesText.className = "stories-text";
+  storiesText.hidden = true;
+
+  storiesFooter.append(storiesFooterMeta, storiesTitle, storiesText);
+
+  const storiesOutro = document.createElement("div");
+  storiesOutro.className = "stories-outro";
+  storiesOutro.hidden = true;
+
+  const storiesOutroInner = document.createElement("div");
+  storiesOutroInner.className = "stories-outro-inner";
+
+  const storiesOutroIcon = document.createElement("span");
+  storiesOutroIcon.className = "stories-outro-icon";
+  storiesOutroIcon.setAttribute("aria-hidden", "true");
+  storiesOutroIcon.textContent = "❤️";
+
+  const storiesOutroTitle = document.createElement("h3");
+  storiesOutroTitle.textContent = "Y esto es solo el comienzo…";
+
+  const storiesOutroText = document.createElement("p");
+  storiesOutroText.textContent = "Gracias por tantos momentos juntos. Aún nos quedan muchísimos más.";
+
+  const storiesOutroAlbum = document.createElement("button");
+  storiesOutroAlbum.className = "nav-btn stories-outro-album";
+  storiesOutroAlbum.type = "button";
+  storiesOutroAlbum.textContent = "Ver nuestro álbum →";
+
+  const storiesOutroReplay = document.createElement("button");
+  storiesOutroReplay.className = "stories-outro-replay";
+  storiesOutroReplay.type = "button";
+  storiesOutroReplay.textContent = "↻ Volver a ver";
+
+  storiesOutroInner.append(
+    storiesOutroIcon,
+    storiesOutroTitle,
+    storiesOutroText,
+    storiesOutroAlbum,
+    storiesOutroReplay
+  );
+  storiesOutro.appendChild(storiesOutroInner);
+
+  storiesShell.append(
+    storiesBg,
+    storiesStage,
+    storiesScrim,
+    storiesLoader,
+    bigPlayBtn,
+    storiesError,
+    prevStoryBtn,
+    nextStoryBtn,
+    storiesProgress,
+    storiesTopbar,
+    storiesFooter,
+    storiesOutro,
+    videoPrecarga
+  );
+  storiesEl.appendChild(storiesShell);
+  document.body.appendChild(storiesEl);
+
+  function crearProgreso() {
+    storiesProgress.textContent = "";
+    segmentos = [];
+
+    historias.forEach(() => {
+      const segmento = document.createElement("span");
+      segmento.className = "stories-segment";
+      const relleno = document.createElement("span");
+      relleno.className = "stories-segment-fill";
+      segmento.appendChild(relleno);
+      storiesProgress.appendChild(segmento);
+      segmentos.push(relleno);
+    });
+  }
+
+  function actualizarBotonSonido() {
+    muteStoriesBtn.textContent = silenciado ? "🔇" : "🔊";
+    muteStoriesBtn.setAttribute("aria-pressed", silenciado ? "true" : "false");
+  }
+
+  function actualizarBotonPausa() {
+    const pausado = storiesVideo.paused || storiesVideo.ended;
+    pauseStoriesBtn.textContent = pausado ? "▶" : "⏸";
+    pauseStoriesBtn.setAttribute("aria-label", pausado ? "Reanudar historia" : "Pausar historia");
+  }
+
+  function detenerProgreso() {
+    if (rafProgreso !== null) {
+      window.cancelAnimationFrame(rafProgreso);
+      rafProgreso = null;
+    }
+  }
+
+  function iniciarProgreso() {
+    detenerProgreso();
+
+    const paso = () => {
+      if (!historiasAbiertas || enOutro) return;
+
+      const duracion = storiesVideo.duration;
+      const relleno = segmentos[historiaActual];
+      if (relleno && Number.isFinite(duracion) && duracion > 0) {
+        const porcentaje = Math.min(100, Math.max(0, (storiesVideo.currentTime / duracion) * 100));
+        relleno.style.width = porcentaje + "%";
+        storiesProgress.setAttribute("aria-valuenow", String(Math.round(porcentaje)));
+      }
+
+      rafProgreso = window.requestAnimationFrame(paso);
+    };
+
+    rafProgreso = window.requestAnimationFrame(paso);
+  }
+
+  function pintarProgreso(actual) {
+    segmentos.forEach((relleno, i) => {
+      relleno.style.width = i < actual ? "100%" : "0%";
+    });
+    storiesProgress.setAttribute("aria-valuenow", "0");
+  }
+
+  function pintarProgresoCompleto() {
+    segmentos.forEach((relleno) => {
+      relleno.style.width = "100%";
+    });
+    storiesProgress.setAttribute("aria-valuenow", "100");
+  }
+
+  function reproducirHistoria() {
+    if (!historiasAbiertas || enOutro) return;
+
+    bigPlayBtn.hidden = true;
+    storiesError.hidden = true;
+
+    const reproduccion = storiesVideo.play();
+    if (reproduccion && typeof reproduccion.catch === "function") {
+      reproduccion.catch(() => {
+        if (!historiasAbiertas || enOutro) return;
+        if (storiesVideo.paused) {
+          bigPlayBtn.hidden = false;
+          actualizarBotonPausa();
         }
       });
+    }
 
-      specialGrid.appendChild(card);
-    });
+    actualizarBotonPausa();
+  }
+
+  function precargarSiguiente() {
+    const siguiente = historias[historiaActual + 1];
+    if (siguiente && siguiente.src) {
+      if (videoPrecarga.getAttribute("src") !== siguiente.src) {
+        videoPrecarga.src = siguiente.src;
+        videoPrecarga.load();
+      }
+    } else {
+      liberarPrecarga();
+    }
+  }
+
+  function liberarPrecarga() {
+    if (!videoPrecarga.hasAttribute("src")) return;
+    videoPrecarga.pause();
+    videoPrecarga.removeAttribute("src");
+    videoPrecarga.load();
+  }
+
+  function mostrarHistoria(indice, autoplay) {
+    if (!historias.length) return;
+
+    if (indice >= historias.length) {
+      mostrarOutro();
+      return;
+    }
+
+    historiaActual = Math.max(0, indice);
+    enOutro = false;
+    storiesEl.classList.remove("outro-visible");
+    storiesOutro.hidden = true;
+    bigPlayBtn.hidden = true;
+    storiesLoader.hidden = true;
+    storiesError.hidden = true;
+
+    const item = historias[historiaActual];
+
+    pintarProgreso(historiaActual);
+    storiesDate.textContent = item.fecha || "";
+    storiesDate.hidden = !item.fecha;
+    storiesPosition.textContent = (historiaActual + 1) + " / " + historias.length;
+    storiesTitle.textContent = item.titulo || "";
+    storiesTitle.hidden = !item.titulo;
+    storiesText.textContent = item.texto || "";
+    storiesText.hidden = !item.texto;
+
+    if (item.poster) {
+      storiesBg.src = item.poster;
+      storiesBg.hidden = false;
+    } else {
+      storiesBg.removeAttribute("src");
+      storiesBg.hidden = true;
+    }
+
+    detenerProgreso();
+    storiesVideo.pause();
+    storiesVideo.classList.remove("vertical", "horizontal");
+    if (item.poster) storiesVideo.poster = item.poster;
+    else storiesVideo.removeAttribute("poster");
+    storiesVideo.src = item.src;
+    storiesVideo.muted = silenciado;
+    storiesVideo.load();
+    actualizarBotonSonido();
+    actualizarBotonPausa();
+
+    // Precargar solo el poster y los metadatos de la siguiente historia
+    const siguiente = historias[historiaActual + 1];
+    if (siguiente && siguiente.poster) {
+      const img = new Image();
+      img.src = siguiente.poster;
+    }
+    precargarSiguiente();
+
+    if (autoplay !== false) reproducirHistoria();
+  }
+
+  function mostrarOutro() {
+    if (!historiasAbiertas) return;
+
+    enOutro = true;
+    detenerProgreso();
+    limpiarPuntero();
+    storiesVideo.pause();
+    liberarPrecarga();
+    bigPlayBtn.hidden = true;
+    storiesLoader.hidden = true;
+    storiesError.hidden = true;
+    pintarProgresoCompleto();
+    storiesEl.classList.add("outro-visible");
+    storiesOutro.hidden = false;
+    actualizarBotonPausa();
+
+    window.setTimeout(() => {
+      if (historiasAbiertas && enOutro) {
+        storiesOutroAlbum.focus({ preventScroll: true });
+      }
+    }, 60);
+  }
+
+  function volverAEmpezar() {
+    if (!historiasAbiertas) return;
+    enOutro = false;
+    storiesEl.classList.remove("outro-visible");
+    storiesOutro.hidden = true;
+    mostrarHistoria(0, true);
+  }
+
+  function historiaSiguiente() {
+    if (!historiasAbiertas || enOutro) return;
+    if (historiaActual >= historias.length - 1) {
+      mostrarOutro();
+    } else {
+      mostrarHistoria(historiaActual + 1, true);
+    }
+  }
+
+  function historiaAnterior() {
+    if (!historiasAbiertas || enOutro) return;
+
+    if (storiesVideo.currentTime > 2.5) {
+      storiesVideo.currentTime = 0;
+      pintarProgreso(historiaActual);
+      if (storiesVideo.paused) reproducirHistoria();
+      return;
+    }
+
+    if (historiaActual > 0) {
+      mostrarHistoria(historiaActual - 1, true);
+    } else {
+      storiesVideo.currentTime = 0;
+      pintarProgreso(0);
+      reproducirHistoria();
+    }
+  }
+
+  function alternarPausaHistoria() {
+    if (!historiasAbiertas || enOutro) return;
+
+    if (storiesVideo.paused) {
+      reproducirHistoria();
+    } else {
+      storiesVideo.pause();
+      bigPlayBtn.hidden = false;
+    }
+    actualizarBotonPausa();
+  }
+
+  function limpiarPuntero() {
+    if (holdTimer !== null) {
+      window.clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+    punteroActivo = false;
+    punteroId = null;
+    punteroMovido = false;
+    sosteniendo = false;
+  }
+
+  function abrirHistorias(indice) {
+    if (!historias.length || historiasAbiertas) return;
+
+    historiasAbiertas = true;
+    ultimoFocoHistorias =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    storiesEl.classList.add("active");
+    storiesEl.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+
+    actualizarBotonSonido();
+    mostrarHistoria(Math.max(0, Number(indice) || 0), true);
+    storiesEl.focus({ preventScroll: true });
+  }
+
+  function cerrarHistorias() {
+    if (!historiasAbiertas) return;
+
+    historiasAbiertas = false;
+    enOutro = false;
+    detenerProgreso();
+    limpiarPuntero();
+
+    storiesVideo.pause();
+    storiesVideo.removeAttribute("src");
+    storiesVideo.removeAttribute("poster");
+    storiesVideo.load();
+    storiesVideo.classList.remove("vertical", "horizontal");
+    liberarPrecarga();
+
+    storiesEl.classList.remove("active", "outro-visible");
+    storiesEl.setAttribute("aria-hidden", "true");
+    storiesOutro.hidden = true;
+    bigPlayBtn.hidden = true;
+    storiesLoader.hidden = true;
+    storiesError.hidden = true;
+    document.body.style.overflow = "";
+
+    if (ultimoFocoHistorias && ultimoFocoHistorias.isConnected) {
+      ultimoFocoHistorias.focus({ preventScroll: true });
+    }
+    ultimoFocoHistorias = null;
+  }
+
+  function irAlAlbumDesdeHistorias() {
+    cerrarHistorias();
+    mostrarSeccion("section-album");
+  }
+
+  /* ---------- Eventos del reproductor ---------- */
+  storiesVideo.addEventListener("loadedmetadata", () => {
+    if (!storiesVideo.videoWidth || !storiesVideo.videoHeight) return;
+    const horizontal = storiesVideo.videoWidth > storiesVideo.videoHeight;
+    storiesVideo.classList.toggle("horizontal", horizontal);
+    storiesVideo.classList.toggle("vertical", !horizontal);
+  });
+
+  storiesVideo.addEventListener("play", () => {
+    bigPlayBtn.hidden = true;
+    actualizarBotonPausa();
+    iniciarProgreso();
+  });
+
+  storiesVideo.addEventListener("playing", () => {
+    storiesLoader.hidden = true;
+    storiesError.hidden = true;
+    bigPlayBtn.hidden = true;
+    actualizarBotonPausa();
+  });
+
+  storiesVideo.addEventListener("pause", () => {
+    detenerProgreso();
+    actualizarBotonPausa();
+  });
+
+  storiesVideo.addEventListener("waiting", () => {
+    if (historiasAbiertas && !enOutro && !storiesVideo.paused) {
+      storiesLoader.hidden = false;
+    }
+  });
+
+  storiesVideo.addEventListener("canplay", () => {
+    storiesLoader.hidden = true;
+  });
+
+  storiesVideo.addEventListener("ended", () => {
+    if (historiasAbiertas && !enOutro) historiaSiguiente();
+  });
+
+  storiesVideo.addEventListener("error", () => {
+    if (!historiasAbiertas || enOutro || !storiesVideo.getAttribute("src")) return;
+    detenerProgreso();
+    storiesLoader.hidden = true;
+    bigPlayBtn.hidden = true;
+    storiesError.hidden = false;
+    actualizarBotonPausa();
+  });
+
+  storiesEl.addEventListener("click", (e) => {
+    if (e.target === storiesEl) cerrarHistorias();
+  });
+  closeStoriesBtn.addEventListener("click", cerrarHistorias);
+  pauseStoriesBtn.addEventListener("click", alternarPausaHistoria);
+  muteStoriesBtn.addEventListener("click", () => {
+    silenciado = !silenciado;
+    storiesVideo.muted = silenciado;
+    actualizarBotonSonido();
+  });
+  bigPlayBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    reproducirHistoria();
+  });
+  prevStoryBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    historiaAnterior();
+  });
+  nextStoryBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    historiaSiguiente();
+  });
+  storiesOutroAlbum.addEventListener("click", irAlAlbumDesdeHistorias);
+  storiesOutroReplay.addEventListener("click", volverAEmpezar);
+
+  // Toques, deslizamientos y pulsación larga
+  storiesShell.addEventListener("pointerdown", (e) => {
+    if (!historiasAbiertas || enOutro) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (
+      e.target &&
+      e.target.closest &&
+      e.target.closest("button, a, input, textarea, select")
+    ) {
+      return;
+    }
+    if (punteroActivo) return;
+
+    punteroActivo = true;
+    punteroId = e.pointerId;
+    punteroInicioX = e.clientX;
+    punteroInicioY = e.clientY;
+    punteroInicioTiempo = Date.now();
+    punteroMovido = false;
+    sosteniendo = false;
+
+    try {
+      storiesShell.setPointerCapture(e.pointerId);
+    } catch (error) {
+      // Algunos navegadores no permiten capturar el puntero; no es imprescindible.
+    }
+
+    holdTimer = window.setTimeout(() => {
+      holdTimer = null;
+      if (!punteroActivo || punteroMovido || !historiasAbiertas || enOutro) return;
+      sosteniendo = true;
+      storiesVideo.pause();
+      bigPlayBtn.hidden = true;
+    }, 280);
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!punteroActivo || e.pointerId !== punteroId) return;
+
+    const dx = e.clientX - punteroInicioX;
+    const dy = e.clientY - punteroInicioY;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+      punteroMovido = true;
+      if (holdTimer !== null) {
+        window.clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    }
+  }, { passive: true });
+
+  function terminarPuntero(e) {
+    if (!punteroActivo || (e && e.pointerId !== punteroId)) return;
+
+    const fueSosteniendo = sosteniendo;
+    const movido = punteroMovido;
+    const duracion = Date.now() - punteroInicioTiempo;
+    const inicioX = punteroInicioX;
+    const cancelado = e && e.type === "pointercancel";
+
+    if (holdTimer !== null) {
+      window.clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+    punteroActivo = false;
+    punteroId = null;
+    punteroMovido = false;
+    sosteniendo = false;
+
+    if (!historiasAbiertas || enOutro) return;
+
+    if (fueSosteniendo && !cancelado) {
+      bigPlayBtn.hidden = true;
+      reproducirHistoria();
+      return;
+    }
+
+    if (cancelado || !e) return;
+
+    const dx = e.clientX - punteroInicioX;
+    const dy = e.clientY - punteroInicioY;
+
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) historiaSiguiente();
+      else historiaAnterior();
+      return;
+    }
+
+    if (Math.abs(dy) > 90 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+      if (dy > 0) cerrarHistorias();
+      return;
+    }
+
+    if (!movido && duracion < 600) {
+      const rect = storiesShell.getBoundingClientRect();
+      const relativo = (inicioX - rect.left) / rect.width;
+      if (relativo < 0.35) historiaAnterior();
+      else historiaSiguiente();
+    }
+  }
+
+  window.addEventListener("pointerup", terminarPuntero);
+  window.addEventListener("pointercancel", terminarPuntero);
+
+  document.addEventListener("keydown", (e) => {
+    if (!historiasAbiertas) return;
+
+    if (e.key === "Escape") {
+      e.preventDefault();
+      cerrarHistorias();
+      return;
+    }
+
+    if (enOutro) return;
+
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      historiaAnterior();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      historiaSiguiente();
+    } else if (e.key === " " || e.key === "Spacebar") {
+      if (document.activeElement instanceof HTMLButtonElement) return;
+      e.preventDefault();
+      alternarPausaHistoria();
+    } else if (e.key === "m" || e.key === "M") {
+      silenciado = !silenciado;
+      storiesVideo.muted = silenciado;
+      actualizarBotonSonido();
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && historiasAbiertas && !enOutro && !storiesVideo.paused) {
+      limpiarPuntero();
+      storiesVideo.pause();
+      bigPlayBtn.hidden = false;
+      actualizarBotonPausa();
+    }
+  });
+
+  /* ---------- Portada de historias ---------- */
+  function renderEspeciales() {
+    historias = construirHistorias();
+    if (!storiesCoverHost) return;
+
+    storiesCoverHost.textContent = "";
+    crearProgreso();
+
+    if (historias.length === 0) {
+      const vacio = document.createElement("p");
+      vacio.className = "stories-vacio";
+      vacio.textContent = "Todavía no hay historias disponibles.";
+      storiesCoverHost.appendChild(vacio);
+      return;
+    }
+
+    const portada = historias[0];
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "stories-cover";
+    boton.setAttribute(
+      "aria-label",
+      "Ver nuestras historias: " + historias.length +
+        (historias.length === 1 ? " video" : " videos") +
+        " en orden cronológico"
+    );
+
+    if (portada.poster) {
+      boton.appendChild(crearImagen(portada.poster, "", "stories-cover-img", true));
+    } else {
+      const sinPoster = document.createElement("span");
+      sinPoster.className = "stories-cover-img stories-cover-img-vacia";
+      sinPoster.setAttribute("aria-hidden", "true");
+      sinPoster.textContent = "🎬";
+      boton.appendChild(sinPoster);
+    }
+
+    const top = document.createElement("span");
+    top.className = "stories-cover-top";
+    const badge = document.createElement("span");
+    badge.className = "stories-cover-badge";
+    badge.textContent = "✨ Nuestras historias";
+    top.appendChild(badge);
+
+    const center = document.createElement("span");
+    center.className = "stories-cover-center";
+    const ring = document.createElement("span");
+    ring.className = "stories-cover-ring";
+    ring.setAttribute("aria-hidden", "true");
+    const icon = document.createElement("span");
+    icon.className = "stories-cover-playicon";
+    icon.textContent = "▶";
+    ring.appendChild(icon);
+    const cta = document.createElement("span");
+    cta.className = "stories-cover-cta";
+    cta.textContent = "Toca para ver";
+    center.append(ring, cta);
+
+    const bottom = document.createElement("span");
+    bottom.className = "stories-cover-bottom";
+    const total = document.createElement("strong");
+    total.textContent = historias.length + (historias.length === 1 ? " historia" : " historias");
+    const detalle = document.createElement("span");
+    detalle.textContent = "En orden cronológico";
+    bottom.append(total, detalle);
+
+    boton.append(top, center, bottom);
+    boton.addEventListener("click", () => abrirHistorias(0));
+    storiesCoverHost.appendChild(boton);
   }
 
   /* ==========================================================================

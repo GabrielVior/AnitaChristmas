@@ -6,10 +6,10 @@ Página web estática de regalo navideño de **Gabriel** para **Anita**. Mobile-
 
 1. **Regalo**: portada con nieve, luces, caja de regalo con moño, etiqueta «Para ti», destellos y sombra. Se abre tocando directamente la caja.
 2. **Carta**: se abre automáticamente al salir del regalo y ocupa casi toda la pantalla, con el texto justificado. Se puede cerrar para volver al sobre y, desde la carta, pasar a Momentos Especiales.
-3. **Momentos Especiales**: 6 tarjetas con foto, título, fecha y texto editable; al tocarlas se abren en un visor con navegación.
+3. **Momentos Especiales**: historias estilo Instagram con 17 videos en orden cronológico. La portada «Nuestras historias» abre un reproductor a pantalla completa con barras de progreso, avance automático, toque a izquierda/derecha, deslizamiento, pulsación larga para pausar, flechas del teclado (`M` para silenciar y `Esc` para salir), botón de pausa y botón para silenciar el audio del video. Cada historia muestra su fecha y, si se escribe, un título y un pie de página opcionales. Al terminar la última aparece una diapositiva final con el botón «Ver nuestro álbum →».
 4. **Álbum**: todas las fotos de `Fotitos/` (servidas en WebP optimizado) y los videos de `Videitos/`, agrupados por año y mes en orden cronológico, con contador de fotos, videos, meses y años. El año aparece una sola vez y el visor permite pasar de foto o video con flechas, teclado o deslizando el dedo. Los videos muestran miniatura, botón de reproducción y duración, y se reproducen con controles dentro del visor.
 
-No incluye música ni controles de audio.
+No incluye música de fondo: solo se escucha el audio propio de cada video, que se puede silenciar desde el reproductor de historias.
 
 ## Estructura del proyecto
 
@@ -21,9 +21,9 @@ AnitaChristmas/
 ├── css/
 │   └── style.css               # Estilos y animaciones
 ├── js/
-│   ├── data.js                 # Momentos Especiales y CARTA_TEXTO
+│   ├── data.js                 # Historias (MOMENTOS_ESPECIALES) y CARTA_TEXTO
 │   ├── album-fotos-dinamico.js # Álbum generado (no editar a mano)
-│   └── main.js                 # Regalo, carta, navegación, modal, álbum
+│   └── main.js                 # Regalo, carta, navegación, historias, modal, álbum
 ├── scripts/
 │   ├── generar-album.js        # Genera el álbum desde Fotitos/ y Videitos/
 │   ├── optimizar-fotos.js      # Crea versiones web WebP de las fotos
@@ -45,20 +45,24 @@ AnitaChristmas/
 
 ## Personalizar
 
-### Momentos Especiales
+### Momentos Especiales (historias)
 
-Edita los 6 objetos de `MOMENTOS_ESPECIALES` en `js/data.js`. Cada tarjeta tiene:
+Edita la lista `MOMENTOS_ESPECIALES` en `js/data.js`. Cada historia es un objeto con el nombre del video (sin extensión) y dos textos opcionales:
 
 ```js
 {
-  src: "Fotitos/web/2025/foto.webp",
-  titulo: "Título del recuerdo",
-  fecha: "Dic 2025",
-  descripcion: "Tu recuerdo personal para Anita."
+  video: "VID_20251004_173018",
+  titulo: "",   // opcional: si queda vacío no se muestra
+  texto: ""     // opcional: pie de la historia; si queda vacío solo se muestra la fecha
 }
 ```
 
-Las 6 tarjetas actuales son de ejemplo (con textos guía); cámbialas por tus fotos y recuerdos reales.
+- El `video` debe coincidir con el nombre de un archivo de `Videitos/web/AAAA/` (por ejemplo `Videitos/web/2025/VID_20251004_173018.mp4`).
+- La ruta del video, la miniatura, la fecha y la duración se toman automáticamente del álbum (`js/album-fotos-dinamico.js`), sin duplicarlos en `data.js`.
+- El orden de reproducción es siempre cronológico según la fecha del álbum, aunque cambies el orden de la lista.
+- Si añades un video nuevo, primero optimízalo con `scripts/optimizar-videos.js` y regenera el álbum con `node scripts/generar-album.js`.
+
+Las 17 historias actuales son la selección de videos especiales; sus textos están vacíos para que los escribas tú.
 
 ### Carta
 
@@ -96,7 +100,7 @@ El script detecta fechas en nombres de fotos y videos (como `IMG_20250329_180028
 
 Las fotos se sirven en WebP y se cargan con `loading="lazy"`; los videos solo se cargan al abrirlos en el visor (las tarjetas usan su miniatura), así que el álbum no descarga todo de golpe al abrir la página. El generador puede trabajar solo con `Fotitos/web/AAAA/` aunque ya no estén los originales.
 
-Los originales locales de `Fotitos/AAAA/` y `Videitos/AAAA/` están en `.gitignore` por su peso; en Git solo se versionan los archivos necesarios para la web (fotos WebP, videos optimizados, posters y código).
+Los originales locales de `Fotitos/AAAA/` y `Videitos/AAAA/` están en `.gitignore` por su peso; en Git solo se versionan los archivos necesarios para la web (fotos WebP, videos optimizados, posters y código). Tampoco se suben la carpeta local `Videitos/Especiales/` ni los archivos `*-60fps*.mp4` de `Videitos/web/`, que se conservan solo en disco.
 
 ## Probar en local
 

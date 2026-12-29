@@ -5,47 +5,36 @@
 // ============================================================================
 
 // ============================================================================
-// MOMENTOS ESPECIALES
-// Estas 6 tarjetas son de ejemplo: cambia las fotos, títulos, fechas y
-// descripciones por tus recuerdos reales con Anita.
+// MOMENTOS ESPECIALES (historias)
+// Lista de videos seleccionados para las historias. El orden se calcula
+// automáticamente según la fecha de cada video en el álbum.
+//
+// - video: nombre del archivo sin extensión (debe existir en Videitos/web/AAAA/)
+// - titulo: opcional; si queda vacío no se muestra
+// - texto: pie de página opcional; si queda vacío solo se muestra la fecha
+//
+// Ejemplos de texto:
+//   "Mi cumpleaños, con una sorpresa increíble"
+//   "Nuestra primera cena, aunque no se me notara iba demasiado nervioso"
 // ============================================================================
 const MOMENTOS_ESPECIALES = [
-  {
-    src: "Fotitos/web/2025/IMG_20251203_204251.webp",
-    titulo: "Nuestra primera Navidad",
-    fecha: "Dic 2025",
-    descripcion: "Escribe aquí tu recuerdo: ¿qué sentiste ese día? ¿Qué te regaló Anita? ¿Qué prometieron el uno al otro bajo el árbol?"
-  },
-  {
-    src: "Fotitos/web/2025/IMG_20250711_114444.webp",
-    titulo: "Tarde de helados",
-    fecha: "Jul 2025",
-    descripcion: "Escribe aquí tu recuerdo: ¿dónde estaban? ¿Qué sabores eligieron? ¿Algún momento gracioso que nunca olvides?"
-  },
-  {
-    src: "Fotitos/web/2026/IMG_20260523_184115.webp",
-    titulo: "Domingo perfecto",
-    fecha: "May 2026",
-    descripcion: "Escribe aquí tu recuerdo: ¿qué hicieron ese día? ¿Por qué fue especial para ti? ¿Qué te dice su sonrisa en esta foto?"
-  },
-  {
-    src: "Fotitos/web/2026/IMG_20260823_181425.webp",
-    titulo: "Viaje de agosto",
-    fecha: "Ago 2026",
-    descripcion: "Escribe aquí tu recuerdo: ¿adónde fueron? ¿Qué lugar les gustó más? ¿Alguna anécdota del viaje que siempre recuerdes?"
-  },
-  {
-    src: "Fotitos/web/2026/IMG_20261114_135459.webp",
-    titulo: "Casi Navidad",
-    fecha: "Nov 2026",
-    descripcion: "Escribe aquí tu recuerdo: ¿qué están planeando para esta Navidad? ¿Qué deseas pedirle o regalarle a Anita?"
-  },
-  {
-    src: "Fotitos/web/2026/IMG_20261212_130030.webp",
-    titulo: "Navidad 2026",
-    fecha: "Dic 2026",
-    descripcion: "Escribe aquí tu recuerdo: ¿cómo fue vuestra Navidad juntos? ¿Qué significa Anita para ti ahora? ¿Qué deseas para el próximo año?"
-  }
+  { video: "VID_20251004_173018", titulo: "", texto: "" },
+  { video: "VID_20260612_142215", titulo: "", texto: "" },
+  { video: "VID_20260623_112733", titulo: "", texto: "" },
+  { video: "VID_20260909_185323", titulo: "", texto: "" },
+  { video: "VID_20260916_124136", titulo: "", texto: "" },
+  { video: "VID_20260929_174212", titulo: "", texto: "" },
+  { video: "20261023_145518", titulo: "", texto: "" },
+  { video: "20261031_171029", titulo: "", texto: "" },
+  { video: "VID_20261113_183201", titulo: "", texto: "" },
+  { video: "VID_20261123_125409", titulo: "", texto: "" },
+  { video: "VID_20261123_125500", titulo: "", texto: "" },
+  { video: "20261212_112608", titulo: "", texto: "" },
+  { video: "20261218_183557", titulo: "", texto: "" },
+  { video: "20261218_185854", titulo: "", texto: "" },
+  { video: "20261218_193518", titulo: "", texto: "" },
+  { video: "VID_20261218_195150", titulo: "", texto: "" },
+  { video: "20261218_214550", titulo: "", texto: "" }
 ];
 
 // ============================================================================
