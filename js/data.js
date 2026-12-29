@@ -18,23 +18,23 @@
 //   "Nuestra primera cena, aunque no se me notara iba demasiado nervioso"
 // ============================================================================
 const MOMENTOS_ESPECIALES = [
-  { video: "VID_20251004_173018", titulo: "", texto: "" },
-  { video: "VID_20260612_142215", titulo: "", texto: "" },
-  { video: "VID_20260623_112733", titulo: "", texto: "" },
-  { video: "VID_20260909_185323", titulo: "", texto: "" },
-  { video: "VID_20260916_124136", titulo: "", texto: "" },
-  { video: "VID_20260929_174212", titulo: "", texto: "" },
-  { video: "20261023_145518", titulo: "", texto: "" },
-  { video: "20261031_171029", titulo: "", texto: "" },
-  { video: "VID_20261113_183201", titulo: "", texto: "" },
-  { video: "VID_20261123_125409", titulo: "", texto: "" },
-  { video: "VID_20261123_125500", titulo: "", texto: "" },
-  { video: "20261212_112608", titulo: "", texto: "" },
-  { video: "20261218_183557", titulo: "", texto: "" },
-  { video: "20261218_185854", titulo: "", texto: "" },
-  { video: "20261218_193518", titulo: "", texto: "" },
-  { video: "VID_20261218_195150", titulo: "", texto: "" },
-  { video: "20261218_214550", titulo: "", texto: "" }
+  { video: "VID_20251004_173018", titulo: "El primer videito", texto: "Jugando y riendo desde un inicio" },
+  { video: "VID_20260612_142215", titulo: "Vamos a comer perros al valleeee", texto: "" },
+  { video: "VID_20260623_112733", titulo: "Microsegundos de debate político", texto: "" },
+  { video: "VID_20260909_185323", titulo: "Gabriel con colitas", texto: "Me encantó dejarme y ver tu cara de felicidad" },
+  { video: "VID_20260916_124136", titulo: "Te gasto la RAAAM", texto: "Ibamos hasta combinados" },
+  { video: "VID_20260929_174212", titulo: "Mi cumpleañoss", texto: "Una sorpresa maravillosa que jamás olvidaré. Me llenaste el día de alegría" },
+  { video: "20261023_145518", titulo: "Un día random, una cita increíble", texto: "" },
+  { video: "20261031_171029", titulo: "Fiesta de Halloween en casa de Naudy", texto: "Me encanta ir disfrazados juntos" },
+  { video: "VID_20261113_183201", titulo: "Un día chambeando", texto: "Pero nunca aburridos" },
+  { video: "VID_20261123_125409", titulo: "Mi novia me violenta 🗣️🗣️", texto: "TE AMOOOO" },
+  { video: "VID_20261123_125500", titulo: "Te tengo un truco", texto: "¿Quién se podía imaginar que me iba a hacer cosquillas?" },
+  { video: "20261212_112608", titulo: "De delegada a jueza", texto: "Orgulloso siempre de ti mi vida" },
+  { video: "20261218_183557", titulo: "Cenita de Navidad pt1", texto: "" },
+  { video: "20261218_185854", titulo: "Cenita de Navidad pt2", texto: "" },
+  { video: "20261218_193518", titulo: "Cenita de Navidad pt3", texto: "" },
+  { video: "VID_20261218_195150", titulo: "Comiendo sushi como los profesionales", texto: "" },
+  { video: "20261218_214550", titulo: "Finales de nuestra cenita de navidad", texto: "Soy MUY MALO para inventar chistes" }
 ];
 
 // ============================================================================
