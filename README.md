@@ -100,7 +100,7 @@ El script detecta fechas en nombres de fotos y videos (como `IMG_20250329_180028
 
 Las fotos se sirven en WebP y se cargan con `loading="lazy"`; los videos solo se cargan al abrirlos en el visor (las tarjetas usan su miniatura), así que el álbum no descarga todo de golpe al abrir la página. El generador puede trabajar solo con `Fotitos/web/AAAA/` aunque ya no estén los originales.
 
-Los originales locales de `Fotitos/AAAA/` y `Videitos/AAAA/` están en `.gitignore` por su peso; en Git solo se versionan los archivos necesarios para la web (fotos WebP, videos optimizados, posters y código). Tampoco se suben la carpeta local `Videitos/Especiales/` ni los archivos `*-60fps*.mp4` de `Videitos/web/`, que se conservan solo en disco.
+Los originales locales de `Fotitos/AAAA/` y `Videitos/AAAA/` están en `.gitignore` por su peso; en Git solo se versionan los archivos necesarios para la web (fotos WebP, videos optimizados, posters y código). Tampoco se suben la carpeta local `Videitos/Especiales/` ni los archivos `*-60fps*.mp4` de `Videitos/web/`, que se conservan solo en disco (el generador del álbum ignora estos últimos).
 
 ## Probar en local
 

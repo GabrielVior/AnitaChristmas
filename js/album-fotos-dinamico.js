@@ -1869,7 +1869,7 @@ const ALBUM_FOTOS_DINAMICO = [
     "fecha": "13 Nov 2026",
     "tipo": "video",
     "src": "Videitos/web/2026/VID_20261113_183201.mp4",
-    "duracion": "0:52",
+    "duracion": "0:17",
     "descripcion": "",
     "poster": "Videitos/web/posters/2026/VID_20261113_183201.jpg"
   },

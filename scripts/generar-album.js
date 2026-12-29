@@ -305,6 +305,8 @@ function generarAlbum() {
         .filter((entrada) => entrada.isFile())
         .filter((entrada) => EXTENSIONES_VIDEOS.has(path.extname(entrada.name).toLowerCase()))
         .filter((entrada) => !entrada.name.startsWith("."))
+        // Los exports locales *-60fps*.mp4 no se publican ni entran en el álbum.
+        .filter((entrada) => !(esWeb && /-60fps/i.test(entrada.name)))
         .forEach((entrada) => {
           const extension = path.extname(entrada.name);
           const base = path.basename(entrada.name, extension);
