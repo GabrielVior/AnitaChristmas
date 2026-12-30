@@ -2,6 +2,7 @@
 // ============================================================================
 // Genera js/album-fotos-dinamico.js a partir de las fotos en Fotitos/AÑO/
 // y los videos en Videitos/AÑO/ (y videos sueltos en Fotitos/AÑO/).
+// Incluye miniatura (si existe) y dimensiones para el grid masonry.
 // Uso: node scripts/generar-album.js
 // No necesita dependencias externas.
 // ============================================================================
@@ -163,6 +164,88 @@ function leerDuracionMp4(ruta) {
   return 0;
 }
 
+/**
+ * Lee las dimensiones (ancho x alto) de un WebP o JPEG sin dependencias.
+ */
+function leerDimensionesImagen(rutaArchivo) {
+  let buffer;
+  try {
+    buffer = fs.readFileSync(rutaArchivo);
+  } catch (error) {
+    return null;
+  }
+
+  if (buffer.length < 30) return null;
+
+  // WebP (RIFF)
+  if (
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    const tipo = buffer.toString("ascii", 12, 16);
+    const datos = 20;
+
+    if (tipo === "VP8X" && buffer.length >= 30) {
+      const ancho = 1 + (buffer[24] | (buffer[25] << 8) | (buffer[26] << 16));
+      const alto = 1 + (buffer[27] | (buffer[28] << 8) | (buffer[29] << 16));
+      return { ancho, alto };
+    }
+
+    if (tipo === "VP8 " && buffer.length >= 30) {
+      const ancho = buffer.readUInt16LE(26) & 0x3fff;
+      const alto = buffer.readUInt16LE(28) & 0x3fff;
+      return ancho > 0 && alto > 0 ? { ancho, alto } : null;
+    }
+
+    if (tipo === "VP8L" && buffer.length >= 25 && buffer[20] === 0x2f) {
+      const bits = buffer.readUInt32LE(21);
+      const ancho = (bits & 0x3fff) + 1;
+      const alto = ((bits >> 14) & 0x3fff) + 1;
+      return { ancho, alto };
+    }
+
+    return null;
+  }
+
+  // JPEG (SOF)
+  if (buffer[0] === 0xff && buffer[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 9 < buffer.length) {
+      if (buffer[offset] !== 0xff) {
+        offset++;
+        continue;
+      }
+      let marcador = buffer[offset + 1];
+      while (marcador === 0xff && offset + 2 < buffer.length) {
+        offset++;
+        marcador = buffer[offset + 1];
+      }
+      if (marcador === 0xd8 || marcador === 0x01 || (marcador >= 0xd0 && marcador <= 0xd7)) {
+        offset += 2;
+        continue;
+      }
+      if (marcador === 0xd9 || marcador === 0xda) break;
+
+      const longitud = buffer.readUInt16BE(offset + 2);
+      const esSof =
+        marcador >= 0xc0 && marcador <= 0xcf &&
+        marcador !== 0xc4 && marcador !== 0xc8 && marcador !== 0xcc;
+
+      if (esSof) {
+        return {
+          ancho: buffer.readUInt16BE(offset + 7),
+          alto: buffer.readUInt16BE(offset + 5)
+        };
+      }
+
+      if (longitud < 2) break;
+      offset += 2 + longitud;
+    }
+  }
+
+  return null;
+}
+
 function listarAnios(carpeta) {
   if (!fs.existsSync(carpeta)) return [];
 
@@ -190,17 +273,34 @@ function obtenerFoto(rutaAbsoluta, anioCarpeta, nombreArchivo) {
     );
   }
 
+  const rutaMiniaturaRelativa = `Fotitos/web/thumbs/${anioCarpeta}/${base}.webp`;
+  const rutaMiniaturaAbsoluta = path.join(RAIZ, rutaMiniaturaRelativa);
+  const dimensiones = leerDimensionesImagen(
+    fs.existsSync(rutaWebAbsoluta) ? rutaWebAbsoluta : rutaAbsoluta
+  );
+
+  const registro = {
+    year: fecha.getFullYear(),
+    mes: MESES[fecha.getMonth()],
+    mesNum: fecha.getMonth() + 1,
+    fecha: formatearFecha(fecha),
+    tipo: "foto",
+    src,
+    descripcion: ""
+  };
+
+  if (fs.existsSync(rutaMiniaturaAbsoluta)) {
+    registro.thumb = rutaMiniaturaRelativa;
+  }
+
+  if (dimensiones) {
+    registro.ancho = dimensiones.ancho;
+    registro.alto = dimensiones.alto;
+  }
+
   return {
     fechaOrden: fecha.getTime(),
-    registro: {
-      year: fecha.getFullYear(),
-      mes: MESES[fecha.getMonth()],
-      mesNum: fecha.getMonth() + 1,
-      fecha: formatearFecha(fecha),
-      tipo: "foto",
-      src,
-      descripcion: ""
-    }
+    registro
   };
 }
 
@@ -241,6 +341,11 @@ function obtenerVideo(rutaAbsoluta, anioCarpeta, nombreArchivo, origen) {
 
   if (fs.existsSync(rutaPosterAbsoluta)) {
     registro.poster = rutaPosterRelativa;
+    const dimensiones = leerDimensionesImagen(rutaPosterAbsoluta);
+    if (dimensiones) {
+      registro.ancho = dimensiones.ancho;
+      registro.alto = dimensiones.alto;
+    }
   }
 
   return { fechaOrden: fecha.getTime(), registro };
