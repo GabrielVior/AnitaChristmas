@@ -4,19 +4,30 @@
 (function () {
   "use strict";
 
-  const gsap = window.gsap;
-  const tieneGsap = typeof gsap !== "undefined";
+  const SVG_NS = "http://www.w3.org/2000/svg";
   const reduceMotion =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const animacionesActivas = tieneGsap && !reduceMotion;
+  const animacionesActivas =
+    !reduceMotion && typeof Element.prototype.animate === "function";
 
   const FALLBACK_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400">' +
-    '<rect width="400" height="400" fill="#f3e8e8"/>' +
-    '<text x="200" y="205" text-anchor="middle" font-family="sans-serif" font-size="22" fill="#b08a8a">Foto no disponible</text>' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500">' +
+    '<rect width="400" height="500" fill="#e3d2b8"/>' +
+    '<text x="200" y="255" text-anchor="middle" font-family="serif" font-size="22" fill="#7a5a48">Foto no disponible</text>' +
     "</svg>"
   );
+
+  function crearIcono(id, clase) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "icon" + (clase ? " " + clase : ""));
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", "#" + id);
+    svg.appendChild(use);
+    return svg;
+  }
 
   // Si cualquier imagen falla, se muestra un marcador en su lugar
   document.addEventListener("error", (e) => {
@@ -77,28 +88,39 @@
     const contenedor = document.getElementById("confetti");
     if (!contenedor) return;
 
-    const colores = ["#ffd700", "#ff6b6b", "#4ecdc4", "#ffeaa7", "#d1f5fe", "#ff4757", "#69f0ae", "#e040fb"];
+    const colores = ["#ecd3a0", "#dcb672", "#f8ebd0", "#a03347", "#67192b", "#c9a45c", "#fcf7ee", "#2f5544"];
 
     for (let i = 0; i < cantidad; i++) {
       const pieza = document.createElement("div");
       pieza.className = "confetti";
+      const tamano = Math.random() * 7 + 5;
       pieza.style.left = Math.random() * 100 + "%";
       pieza.style.background = colores[Math.floor(Math.random() * colores.length)];
-      pieza.style.width = (Math.random() * 8 + 6) + "px";
-      pieza.style.height = (Math.random() * 12 + 8) + "px";
-      pieza.style.borderRadius = Math.random() > 0.6 ? "50%" : "2px";
+      pieza.style.width = tamano + "px";
+      pieza.style.height = (tamano * (Math.random() * 0.9 + 1)) + "px";
+      pieza.style.borderRadius = Math.random() > 0.65 ? "50%" : "2px";
       contenedor.appendChild(pieza);
 
-      gsap.to(pieza, {
-        y: window.innerHeight + 80,
-        x: "+=" + (Math.random() * 140 - 70),
-        rotation: Math.random() * 900 - 450,
-        opacity: 0.25,
-        duration: Math.random() * 1.5 + 1.4,
-        delay: Math.random() * 0.35,
-        ease: "power1.in",
-        onComplete: () => pieza.remove()
-      });
+      const desplazamiento = Math.random() * 150 - 75;
+      const giro = Math.random() * 900 - 450;
+      const animacion = pieza.animate(
+        [
+          { transform: "translate3d(0, 0, 0) rotate(0deg)", opacity: 1 },
+          {
+            transform:
+              "translate3d(" + desplazamiento + "px, " +
+              (window.innerHeight + 90) + "px, 0) rotate(" + giro + "deg)",
+            opacity: 0.2
+          }
+        ],
+        {
+          duration: Math.random() * 1500 + 1500,
+          delay: Math.random() * 320,
+          easing: "cubic-bezier(0.3, 0.1, 0.7, 0.9)",
+          fill: "forwards"
+        }
+      );
+      animacion.onfinish = () => pieza.remove();
     }
   }
 
@@ -111,15 +133,14 @@
     window.scrollTo(0, 0);
 
     if (animacionesActivas) {
-      gsap.fromTo(
-        app,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.5, ease: "power2.out", clearProps: "opacity" }
+      app.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 500, easing: "ease-out" }
       );
     }
 
     // La carta se abre automáticamente al salir del regalo
-    window.setTimeout(abrirCarta, reduceMotion ? 0 : 320);
+    window.setTimeout(abrirCarta, reduceMotion ? 0 : 340);
   }
 
   function abrirRegalo() {
@@ -134,48 +155,11 @@
       return;
     }
 
-    // Detener la animación CSS de flotación para animar con GSAP
-    giftBox.style.animation = "none";
-
-    const linea = gsap.timeline();
-
-    linea
-      .to(giftBox, { scale: 0.93, duration: 0.12, ease: "power1.inOut" })
-      .to(giftBox, { scale: 1, duration: 0.22, ease: "back.out(2.2)" })
-      .to("#lid", {
-        y: -150,
-        rotationX: -120,
-        rotationZ: -12,
-        opacity: 0,
-        duration: 0.85,
-        ease: "back.in(1.3)"
-      }, "-=0.05")
-      .to(luz, {
-        width: 320,
-        height: 320,
-        opacity: 0.95,
-        duration: 0.5,
-        ease: "power2.out"
-      }, "-=0.75")
-      .call(() => lanzarConfeti(60), null, "-=0.6")
-      .to(giftBox, {
-        scale: 0.72,
-        opacity: 0,
-        duration: 0.45,
-        ease: "power2.in"
-      }, "+=0.1")
-      .to(giftText, {
-        opacity: 0,
-        y: 18,
-        duration: 0.32,
-        ease: "power2.in"
-      }, "-=0.3")
-      .to(giftScreen, {
-        opacity: 0,
-        duration: 0.55,
-        ease: "power2.inOut",
-        onComplete: mostrarApp
-      }, "-=0.05");
+    // Las animaciones viven en CSS (.gift-screen.abierto); aquí solo se marcan tiempos
+    giftScreen.classList.add("abierto");
+    window.setTimeout(() => lanzarConfeti(64), 360);
+    window.setTimeout(() => giftScreen.classList.add("saliendo"), 1000);
+    window.setTimeout(mostrarApp, 1560);
   }
 
   giftBox.addEventListener("click", abrirRegalo);
@@ -231,9 +215,10 @@
     const parrafos = texto.trim().split(/\n\s*\n/).filter(Boolean);
 
     letterText.textContent = "";
-    parrafos.forEach((parrafo) => {
+    parrafos.forEach((parrafo, indice) => {
       const p = document.createElement("p");
       p.className = "letter-paragraph";
+      p.style.setProperty("--i", String(indice));
       p.textContent = parrafo.trim();
       letterText.appendChild(p);
     });
@@ -251,58 +236,29 @@
 
     if (letterContent) letterContent.scrollTop = 0;
 
-    if (animacionesActivas) {
-      const titulo = letter.querySelector(".letter-content h3");
-      const parrafos = Array.from(letter.querySelectorAll(".letter-paragraph"));
-      const textos = [titulo, ...parrafos].filter(Boolean);
-
-      gsap.killTweensOf([letter, ...textos]);
-
-      gsap.fromTo(
-        letter,
-        { opacity: 0, y: 34, scale: 0.94 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.55,
-          ease: "back.out(1.25)",
-          clearProps: "opacity,transform"
-        }
-      );
-
-      gsap.fromTo(
-        textos,
-        { opacity: 0, y: 12 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.4,
-          stagger: 0.08,
-          delay: 0.16,
-          ease: "power2.out",
-          clearProps: "opacity,transform"
-        }
-      );
+    const enfocarCierre = () => {
+      if (cartaAbierta && document.activeElement !== closeLetter) {
+        closeLetter.focus({ preventScroll: true });
+      }
+    };
+    if (reduceMotion) {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(enfocarCierre));
+    } else {
+      window.setTimeout(enfocarCierre, 320);
     }
   }
 
-  function cerrarCarta() {
+  function cerrarCarta({ enfocar = true } = {}) {
+    if (!cartaAbierta) return;
     cartaAbierta = false;
-
-    if (tieneGsap) {
-      const titulo = letter.querySelector(".letter-content h3");
-      const parrafos = Array.from(letter.querySelectorAll(".letter-paragraph"));
-      const textos = [letter, titulo, ...parrafos].filter(Boolean);
-      gsap.killTweensOf(textos);
-      gsap.set(textos, { clearProps: "opacity,transform" });
-    }
 
     letter.classList.remove("abierto");
     letter.setAttribute("aria-hidden", "true");
     envelopeFront.classList.remove("abierto");
     cartaWrapper.classList.remove("oculta");
     envelopeHint.classList.remove("oculta");
+
+    if (enfocar) envelope.focus({ preventScroll: true });
   }
 
   envelope.addEventListener("click", abrirCarta);
@@ -316,58 +272,13 @@
   closeLetter.addEventListener("click", cerrarCarta);
 
   btnCartaSiguiente.addEventListener("click", () => {
-    cerrarCarta();
+    cerrarCarta({ enfocar: false });
     mostrarSeccion("section-especiales");
   });
 
   /* ==========================================================================
      4. NAVEGACIÓN ENTRE SECCIONES
      ========================================================================== */
-  let elementosAnimados = [];
-
-  function limpiarAnimados() {
-    if (!tieneGsap || elementosAnimados.length === 0) return;
-    gsap.killTweensOf(elementosAnimados);
-    gsap.set(elementosAnimados, { clearProps: "opacity,transform" });
-    elementosAnimados = [];
-  }
-
-  function animarSeccion(seccion) {
-    if (!animacionesActivas) return;
-
-    limpiarAnimados();
-
-    const elementos = [];
-    const header = seccion.querySelector(".section-header");
-    const nav = seccion.querySelector(".nav-controles");
-
-    if (header) elementos.push(header);
-    seccion
-      .querySelectorAll(".stories-cover, .album-top-nav, .album-year-title, .album-month-title, .photo-grid")
-      .forEach((el) => elementos.push(el));
-    if (nav) elementos.push(nav);
-
-    if (elementos.length === 0) return;
-
-    elementosAnimados = elementos;
-
-    gsap.fromTo(
-      elementos,
-      { opacity: 0, y: 16 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.42,
-        stagger: 0.035,
-        ease: "power2.out",
-        clearProps: "opacity,transform",
-        onComplete: () => {
-          elementosAnimados = [];
-        }
-      }
-    );
-  }
-
   function mostrarSeccion(id) {
     const actual = document.querySelector(".section.active");
     const destino = document.getElementById(id);
@@ -379,14 +290,15 @@
 
     actual.classList.remove("active");
     destino.classList.add("active");
+    document.documentElement.classList.toggle("album-activo", id === "section-album");
     window.scrollTo(0, 0);
     activarImagenes(destino);
 
-    if (id === "section-carta") {
-      abrirCarta();
+    // Al volver a la carta se muestra el sobre (la carta se abre al tocarlo o al salir del regalo)
+    if (id === "section-album") {
+      maquetarMasonry();
+      solicitarMasonry();
     }
-
-    animarSeccion(destino);
   }
 
   document.getElementById("btn-especiales-atras").addEventListener("click", () => {
@@ -415,7 +327,7 @@
   closeModalBtn.className = "close-modal";
   closeModalBtn.type = "button";
   closeModalBtn.setAttribute("aria-label", "Cerrar");
-  closeModalBtn.textContent = "✕";
+  closeModalBtn.appendChild(crearIcono("icono-x"));
 
   const modalCounter = document.createElement("span");
   modalCounter.className = "photo-counter";
@@ -425,14 +337,14 @@
   prevBtn.className = "photo-nav photo-prev";
   prevBtn.type = "button";
   prevBtn.setAttribute("aria-label", "Anterior");
-  prevBtn.textContent = "‹";
+  prevBtn.appendChild(crearIcono("icono-chevron-izq"));
   prevBtn.hidden = true;
 
   const nextBtn = document.createElement("button");
   nextBtn.className = "photo-nav photo-next";
   nextBtn.type = "button";
   nextBtn.setAttribute("aria-label", "Siguiente");
-  nextBtn.textContent = "›";
+  nextBtn.appendChild(crearIcono("icono-chevron-der"));
   nextBtn.hidden = true;
 
   const modalImg = document.createElement("img");
@@ -640,165 +552,323 @@
   });
 
   /* ==========================================================================
-     6. ÁLBUM (por año y mes, sin repetir el año)
+     6. ÁLBUM (filtros, miniaturas ligeras y masonry cronológico)
      ========================================================================== */
   const albumYears = document.getElementById("album-years");
   const albumMeta = document.getElementById("album-meta");
+  const albumFiltros = document.getElementById("album-filtros");
+  const btnSorpresa = document.getElementById("btn-sorpresa");
 
-  function renderAlbum() {
-    const medios = Array.isArray(window.ALBUM_FOTOS_DINAMICO)
+  let mediosAlbum = [];
+  let galeriaVisible = [];
+  let filtroTipo = "todo";
+  let filtroAnio = "todos";
+  let masonryRaf = null;
+
+  function obtenerRatio(medio) {
+    const ancho = Number(medio && medio.ancho) || 0;
+    const alto = Number(medio && medio.alto) || 0;
+    if (ancho > 0 && alto > 0) {
+      return Math.min(2.6, Math.max(0.4, ancho / alto));
+    }
+    return medio && medio.tipo === "video" ? 16 / 9 : 1;
+  }
+
+  function prepararMedios() {
+    const lista = Array.isArray(window.ALBUM_FOTOS_DINAMICO)
       ? window.ALBUM_FOTOS_DINAMICO
       : [];
 
-    albumYears.textContent = "";
-    if (albumMeta) albumMeta.textContent = "";
-
-    const grupos = new Map();
-    let totalFotos = 0;
-    let totalVideos = 0;
-
-    medios.forEach((medio) => {
-      if (!medio || !medio.src) return;
-
-      const esVideo = medio.tipo === "video";
-      if (esVideo) totalVideos++;
-      else totalFotos++;
-
-      const year = Number(medio.year) || 0;
-      const mesNum = Number(medio.mesNum) || 0;
-      const clave = year + "-" + String(mesNum).padStart(2, "0");
-
-      if (!grupos.has(clave)) {
-        grupos.set(clave, {
-          year,
-          mesNum,
-          mes: medio.mes || "Sin fecha",
-          medios: []
-        });
-      }
-      grupos.get(clave).medios.push(medio);
-    });
-
-    const claves = Array.from(grupos.keys()).sort((a, b) => {
-      const [anioA, mesA] = a.split("-").map(Number);
-      const [anioB, mesB] = b.split("-").map(Number);
-      return anioA - anioB || mesA - mesB;
-    });
-
-    const galeria = [];
-    let ultimoAnio = null;
-
-    claves.forEach((clave) => {
-      const grupo = grupos.get(clave);
-
-      if (grupo.year !== ultimoAnio) {
-        const tituloAnio = document.createElement("div");
-        tituloAnio.className = "album-year-title";
-        tituloAnio.textContent = String(grupo.year);
-        albumYears.appendChild(tituloAnio);
-        ultimoAnio = grupo.year;
-      }
-
-      const tituloMes = document.createElement("div");
-      tituloMes.className = "album-month-title";
-      tituloMes.textContent = grupo.mes;
-      albumYears.appendChild(tituloMes);
-
-      const grid = document.createElement("div");
-      grid.className = "photo-grid";
-
-      grupo.medios.forEach((medio) => {
+    return lista
+      .filter((medio) => medio && medio.src)
+      .map((medio) => {
+        const esVideo = medio.tipo === "video";
         const fecha = medio.fecha || "";
         const descripcion = medio.descripcion || "";
-        const esVideo = medio.tipo === "video";
-
         const alt = descripcion || (
           fecha
             ? (esVideo ? "Video del " + fecha : "Recuerdo del " + fecha)
             : (esVideo ? "Video" : "Recuerdo")
         );
         const caption = [
-          esVideo ? "🎬 Video" : "",
+          esVideo ? "Video" : "",
           fecha,
           descripcion
         ].filter(Boolean).join(" · ");
 
-        const item = {
-          tipo: esVideo ? "video" : "foto",
-          src: medio.src,
-          poster: esVideo ? (medio.poster || "") : "",
+        return {
+          ...medio,
+          esVideo,
+          fecha,
+          descripcion,
           alt,
-          caption
+          caption,
+          anio: Number(medio.year) || 0,
+          mesNum: Number(medio.mesNum) || 0,
+          ratio: obtenerRatio(medio),
+          galeriaItem: {
+            tipo: esVideo ? "video" : "foto",
+            src: medio.src,
+            poster: esVideo ? (medio.poster || "") : "",
+            alt,
+            caption
+          }
         };
-        const indice = galeria.length;
-        galeria.push(item);
-
-        const card = document.createElement("article");
-        card.className = "photo-card" + (esVideo ? " video-card" : "");
-        card.setAttribute("role", "button");
-        card.tabIndex = 0;
-        card.setAttribute(
-          "aria-label",
-          (esVideo ? "Reproducir video: " : "Ampliar foto: ") + alt
-        );
-
-        if (esVideo) {
-          if (item.poster) {
-            card.appendChild(crearImagen(item.poster, alt, "", true));
-          } else {
-            const placeholder = document.createElement("div");
-            placeholder.className = "video-placeholder";
-            placeholder.textContent = "🎬";
-            placeholder.setAttribute("aria-hidden", "true");
-            card.appendChild(placeholder);
-          }
-
-          const play = document.createElement("span");
-          play.className = "video-play";
-          play.setAttribute("aria-hidden", "true");
-          card.appendChild(play);
-        } else {
-          card.appendChild(crearImagen(medio.src, alt, "", true));
-        }
-
-        if (fecha) {
-          const tag = document.createElement("div");
-          tag.className = "photo-tag";
-          tag.textContent = fecha;
-          card.appendChild(tag);
-        }
-
-        if (esVideo && medio.duracion) {
-          const duracion = document.createElement("span");
-          duracion.className = "video-duration";
-          duracion.textContent = medio.duracion;
-          card.appendChild(duracion);
-        }
-
-        const abrir = () =>
-          abrirModalFoto(item.src, item.alt, item.caption, galeria, indice);
-        card.addEventListener("click", abrir);
-        card.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            abrir();
-          }
-        });
-
-        grid.appendChild(card);
       });
+  }
 
-      albumYears.appendChild(grid);
+  function crearBotonFiltro(texto, tipo, valor, activo) {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "filtro-chip";
+    boton.textContent = texto;
+    boton.dataset.tipo = tipo;
+    boton.dataset.valor = valor;
+    boton.setAttribute("aria-pressed", activo ? "true" : "false");
+    boton.addEventListener("click", () => {
+      if (tipo === "tipo") filtroTipo = valor;
+      else filtroAnio = valor;
+      aplicarFiltros();
+    });
+    return boton;
+  }
+
+  function renderFiltros() {
+    if (!albumFiltros) return;
+    albumFiltros.textContent = "";
+
+    const grupoTipo = document.createElement("div");
+    grupoTipo.className = "filtro-grupo";
+    grupoTipo.setAttribute("role", "group");
+    grupoTipo.setAttribute("aria-label", "Filtrar por tipo");
+
+    const etiquetaTipo = document.createElement("span");
+    etiquetaTipo.className = "filtro-etiqueta";
+    etiquetaTipo.setAttribute("aria-hidden", "true");
+    etiquetaTipo.textContent = "Tipo";
+    grupoTipo.appendChild(etiquetaTipo);
+
+    [
+      ["Todo", "todo"],
+      ["Fotos", "foto"],
+      ["Videos", "video"]
+    ].forEach(([texto, valor]) => {
+      grupoTipo.appendChild(crearBotonFiltro(texto, "tipo", valor, filtroTipo === valor));
+    });
+    albumFiltros.appendChild(grupoTipo);
+
+    const anios = Array.from(new Set(mediosAlbum.map((m) => m.anio).filter((a) => a > 0)))
+      .sort((a, b) => a - b);
+
+    if (anios.length > 1) {
+      const separador = document.createElement("span");
+      separador.className = "filtro-separador";
+      separador.setAttribute("aria-hidden", "true");
+      albumFiltros.appendChild(separador);
+
+      const grupoAnio = document.createElement("div");
+      grupoAnio.className = "filtro-grupo";
+      grupoAnio.setAttribute("role", "group");
+      grupoAnio.setAttribute("aria-label", "Filtrar por año");
+
+      const etiquetaAnio = document.createElement("span");
+      etiquetaAnio.className = "filtro-etiqueta";
+      etiquetaAnio.setAttribute("aria-hidden", "true");
+      etiquetaAnio.textContent = "Año";
+      grupoAnio.appendChild(etiquetaAnio);
+
+      if (filtroAnio !== "todos" && !anios.includes(Number(filtroAnio))) {
+        filtroAnio = "todos";
+      }
+
+      grupoAnio.appendChild(crearBotonFiltro("Todos", "anio", "todos", filtroAnio === "todos"));
+      anios.forEach((anio) => {
+        grupoAnio.appendChild(
+          crearBotonFiltro(String(anio), "anio", String(anio), filtroAnio === String(anio))
+        );
+      });
+      albumFiltros.appendChild(grupoAnio);
+    }
+  }
+
+  function crearTarjeta(medio) {
+    const esVideo = medio.esVideo;
+    const card = document.createElement("article");
+    card.className = "photo-card" + (esVideo ? " video-card" : "");
+    card.setAttribute("role", "button");
+    card.tabIndex = 0;
+    card.dataset.tipo = esVideo ? "video" : "foto";
+    card.dataset.anio = String(medio.anio);
+    card.dataset.ratio = medio.ratio.toFixed(4);
+    card.setAttribute(
+      "aria-label",
+      (esVideo ? "Reproducir video: " : "Ampliar foto: ") + medio.alt
+    );
+    card._entrada = medio;
+
+    const ancho = Number(medio.ancho) || 0;
+    const alto = Number(medio.alto) || 0;
+
+    if (esVideo) {
+      if (medio.poster) {
+        const poster = crearImagen(medio.poster, medio.alt, "", true);
+        if (ancho > 0 && alto > 0) {
+          poster.width = ancho;
+          poster.height = alto;
+          poster.style.aspectRatio = ancho + " / " + alto;
+        }
+        card.appendChild(poster);
+      } else {
+        const placeholder = document.createElement("div");
+        placeholder.className = "video-placeholder";
+        placeholder.style.aspectRatio = String(medio.ratio);
+        placeholder.setAttribute("aria-hidden", "true");
+        placeholder.appendChild(crearIcono("icono-video"));
+        card.appendChild(placeholder);
+      }
+
+      const play = document.createElement("span");
+      play.className = "video-play";
+      play.setAttribute("aria-hidden", "true");
+      play.appendChild(crearIcono("icono-play"));
+      card.appendChild(play);
+    } else {
+      const img = crearImagen(medio.thumb || medio.src, medio.alt, "", true);
+      if (ancho > 0 && alto > 0) {
+        img.width = ancho;
+        img.height = alto;
+        img.style.aspectRatio = ancho + " / " + alto;
+      }
+      card.appendChild(img);
+    }
+
+    if (medio.fecha) {
+      const tag = document.createElement("div");
+      tag.className = "photo-tag";
+      tag.textContent = medio.fecha;
+      card.appendChild(tag);
+    }
+
+    if (esVideo && medio.duracion) {
+      const duracion = document.createElement("span");
+      duracion.className = "video-duration";
+      duracion.textContent = medio.duracion;
+      card.appendChild(duracion);
+    }
+
+    const abrir = () => abrirEntrada(medio);
+    card.addEventListener("click", abrir);
+    card.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        abrir();
+      }
     });
 
-    if (albumMeta && (totalFotos + totalVideos) > 0) {
-      const anios = Array.from(new Set(claves.map((c) => c.split("-")[0])));
-      const chips = [];
+    return card;
+  }
 
-      if (totalFotos > 0) chips.push("📷 " + totalFotos + " fotos");
-      if (totalVideos > 0) chips.push("🎬 " + totalVideos + " videos");
-      chips.push("🗓️ " + claves.length + " meses");
-      chips.push("✨ " + anios.join(" – "));
+  function abrirEntrada(entrada) {
+    if (!entrada) return;
+    let indice = galeriaVisible.indexOf(entrada);
+    let lista = galeriaVisible;
+    if (indice === -1) {
+      lista = [entrada];
+      indice = 0;
+    }
+    abrirModalFoto(
+      entrada.galeriaItem.src,
+      entrada.galeriaItem.alt,
+      entrada.galeriaItem.caption,
+      lista.map((item) => item.galeriaItem),
+      indice
+    );
+  }
+
+  function renderAlbum() {
+    mediosAlbum = prepararMedios();
+    filtroTipo = "todo";
+    filtroAnio = "todos";
+    galeriaVisible = [];
+    albumYears.textContent = "";
+    if (albumMeta) albumMeta.textContent = "";
+
+    renderFiltros();
+
+    if (mediosAlbum.length === 0) {
+      const vacio = document.createElement("p");
+      vacio.className = "album-vacio";
+      vacio.textContent = "Todavía no hay recuerdos en el álbum.";
+      albumYears.appendChild(vacio);
+      return;
+    }
+
+    const anios = new Map();
+
+    mediosAlbum.forEach((medio) => {
+      if (!anios.has(medio.anio)) {
+        anios.set(medio.anio, { year: medio.anio, meses: new Map() });
+      }
+      const bloqueAnio = anios.get(medio.anio);
+      if (!bloqueAnio.meses.has(medio.mesNum)) {
+        bloqueAnio.meses.set(medio.mesNum, {
+          mesNum: medio.mesNum,
+          mes: medio.mes || "Sin fecha",
+          medios: []
+        });
+      }
+      bloqueAnio.meses.get(medio.mesNum).medios.push(medio);
+    });
+
+    const aniosOrdenados = Array.from(anios.keys()).sort((a, b) => a - b);
+
+    aniosOrdenados.forEach((anio) => {
+      const datosAnio = anios.get(anio);
+      const bloqueAnio = document.createElement("div");
+      bloqueAnio.className = "album-anio";
+      bloqueAnio.dataset.anio = String(anio);
+
+      const tituloAnio = document.createElement("div");
+      tituloAnio.className = "album-year-title";
+      tituloAnio.textContent = String(anio);
+      bloqueAnio.appendChild(tituloAnio);
+
+      const mesesOrdenados = Array.from(datosAnio.meses.keys()).sort((a, b) => a - b);
+
+      mesesOrdenados.forEach((mesNum) => {
+        const grupo = datosAnio.meses.get(mesNum);
+        const bloqueMes = document.createElement("section");
+        bloqueMes.className = "album-mes";
+        bloqueMes.dataset.anio = String(anio);
+        bloqueMes.dataset.mes = String(mesNum);
+
+        const tituloMes = document.createElement("h3");
+        tituloMes.className = "album-month-title";
+        tituloMes.textContent = grupo.mes;
+        bloqueMes.appendChild(tituloMes);
+
+        const grid = document.createElement("div");
+        grid.className = "photo-grid";
+        grupo.medios.forEach((medio) => grid.appendChild(crearTarjeta(medio)));
+        bloqueMes.appendChild(grid);
+        bloqueAnio.appendChild(bloqueMes);
+      });
+
+      albumYears.appendChild(bloqueAnio);
+    });
+
+    if (albumMeta) {
+      const totalFotos = mediosAlbum.filter((m) => !m.esVideo).length;
+      const totalVideos = mediosAlbum.filter((m) => m.esVideo).length;
+      const totalMeses = aniosOrdenados.reduce(
+        (suma, anio) => suma + anios.get(anio).meses.size,
+        0
+      );
+      const chips = [];
+      if (totalFotos > 0) chips.push(totalFotos + " fotos");
+      if (totalVideos > 0) chips.push(totalVideos + " videos");
+      chips.push(totalMeses + " meses");
+      chips.push(aniosOrdenados.join(" – "));
 
       chips.forEach((texto) => {
         const chip = document.createElement("span");
@@ -806,7 +876,111 @@
         albumMeta.appendChild(chip);
       });
     }
+
+    aplicarFiltros();
   }
+
+  function aplicarFiltros() {
+    if (!albumYears) return;
+    const visibles = [];
+
+    albumYears.querySelectorAll(".photo-card").forEach((card) => {
+      const coincideTipo = filtroTipo === "todo" || card.dataset.tipo === filtroTipo;
+      const coincideAnio = filtroAnio === "todos" || card.dataset.anio === filtroAnio;
+      const visible = coincideTipo && coincideAnio;
+      card.hidden = !visible;
+      if (visible && card._entrada) visibles.push(card._entrada);
+    });
+
+    albumYears.querySelectorAll(".album-mes").forEach((bloque) => {
+      const hay = bloque.querySelector(".photo-card:not([hidden])");
+      bloque.hidden = !hay;
+    });
+
+    albumYears.querySelectorAll(".album-anio").forEach((bloque) => {
+      const hay = bloque.querySelector(".album-mes:not([hidden])");
+      bloque.hidden = !hay;
+    });
+
+    galeriaVisible = visibles;
+
+    const vacioExistente = albumYears.querySelector(".album-vacio");
+    if (vacioExistente) vacioExistente.remove();
+    if (visibles.length === 0 && mediosAlbum.length > 0) {
+      const vacio = document.createElement("p");
+      vacio.className = "album-vacio";
+      vacio.textContent = "No hay recuerdos con ese filtro.";
+      albumYears.appendChild(vacio);
+    }
+
+    if (albumFiltros) {
+      albumFiltros.querySelectorAll(".filtro-chip").forEach((boton) => {
+        const activo = boton.dataset.tipo === "tipo"
+          ? boton.dataset.valor === filtroTipo
+          : boton.dataset.valor === filtroAnio;
+        boton.setAttribute("aria-pressed", activo ? "true" : "false");
+      });
+    }
+
+    maquetarMasonry();
+  }
+
+  function maquetarMasonry() {
+    if (!albumYears) return;
+
+    albumYears.querySelectorAll(".photo-grid").forEach((grid) => {
+      if (grid.clientWidth === 0) return;
+
+      const estilo = window.getComputedStyle(grid);
+      const columnas = Math.max(
+        1,
+        (estilo.gridTemplateColumns || "")
+          .split(" ")
+          .filter((valor) => valor && valor !== "none").length
+      );
+      const separacion = parseFloat(estilo.columnGap) || parseFloat(estilo.rowGap) || 10;
+      const anchoColumna = (grid.clientWidth - separacion * (columnas - 1)) / columnas;
+      if (anchoColumna <= 0) return;
+
+      grid.querySelectorAll(".photo-card").forEach((card) => {
+        if (card.hidden) return;
+        const ratio = Number(card.dataset.ratio) || 1;
+        const alto = anchoColumna / ratio;
+        const span = Math.max(1, Math.ceil((alto + separacion) / (1 + separacion)));
+        card.style.gridRowEnd = "span " + span;
+      });
+    });
+  }
+
+  function solicitarMasonry() {
+    if (masonryRaf !== null) window.cancelAnimationFrame(masonryRaf);
+    masonryRaf = window.requestAnimationFrame(() => {
+      masonryRaf = null;
+      maquetarMasonry();
+    });
+  }
+
+  function abrirRecuerdoSorpresa() {
+    if (galeriaVisible.length === 0) return;
+    let indice = Math.floor(Math.random() * galeriaVisible.length);
+    if (
+      galeriaVisible.length > 1 &&
+      modal.classList.contains("active") &&
+      indice === indiceActual
+    ) {
+      indice = (indice + 1) % galeriaVisible.length;
+    }
+    const entrada = galeriaVisible[indice];
+    abrirModalFoto(
+      entrada.galeriaItem.src,
+      entrada.galeriaItem.alt,
+      entrada.galeriaItem.caption,
+      galeriaVisible.map((item) => item.galeriaItem),
+      indice
+    );
+  }
+
+  if (btnSorpresa) btnSorpresa.addEventListener("click", abrirRecuerdoSorpresa);
 
   /* ==========================================================================
      7. MOMENTOS ESPECIALES (HISTORIAS)
@@ -818,7 +992,7 @@
   let historiaActual = 0;
   let historiasAbiertas = false;
   let enOutro = false;
-  let silenciado = false;
+  let silenciado = true;
   let ultimoFocoHistorias = null;
   let rafProgreso = null;
 
@@ -929,7 +1103,7 @@
   closeStoriesBtn.className = "stories-close";
   closeStoriesBtn.type = "button";
   closeStoriesBtn.setAttribute("aria-label", "Cerrar historias");
-  closeStoriesBtn.textContent = "✕";
+  closeStoriesBtn.appendChild(crearIcono("icono-x"));
 
   const storiesUser = document.createElement("div");
   storiesUser.className = "stories-user";
@@ -960,14 +1134,14 @@
   pauseStoriesBtn.className = "stories-icon-btn stories-pause-btn";
   pauseStoriesBtn.type = "button";
   pauseStoriesBtn.setAttribute("aria-label", "Pausar historia");
-  pauseStoriesBtn.textContent = "⏸";
+  pauseStoriesBtn.appendChild(crearIcono("icono-pausa"));
 
   const muteStoriesBtn = document.createElement("button");
   muteStoriesBtn.className = "stories-icon-btn stories-mute-btn";
   muteStoriesBtn.type = "button";
-  muteStoriesBtn.setAttribute("aria-label", "Silenciar audio");
-  muteStoriesBtn.setAttribute("aria-pressed", "false");
-  muteStoriesBtn.textContent = "🔊";
+  muteStoriesBtn.setAttribute("aria-label", "Activar audio");
+  muteStoriesBtn.setAttribute("aria-pressed", "true");
+  muteStoriesBtn.appendChild(crearIcono("icono-silencio"));
 
   storiesActions.append(pauseStoriesBtn, muteStoriesBtn);
   storiesTopbar.append(closeStoriesBtn, storiesUser, storiesActions);
@@ -995,7 +1169,7 @@
   bigPlayBtn.className = "stories-bigplay";
   bigPlayBtn.type = "button";
   bigPlayBtn.setAttribute("aria-label", "Reproducir historia");
-  bigPlayBtn.textContent = "▶";
+  bigPlayBtn.appendChild(crearIcono("icono-play"));
   bigPlayBtn.hidden = true;
 
   const storiesError = document.createElement("div");
@@ -1018,13 +1192,13 @@
   prevStoryBtn.className = "stories-arrow stories-arrow-prev";
   prevStoryBtn.type = "button";
   prevStoryBtn.setAttribute("aria-label", "Historia anterior");
-  prevStoryBtn.textContent = "‹";
+  prevStoryBtn.appendChild(crearIcono("icono-chevron-izq"));
 
   const nextStoryBtn = document.createElement("button");
   nextStoryBtn.className = "stories-arrow stories-arrow-next";
   nextStoryBtn.type = "button";
   nextStoryBtn.setAttribute("aria-label", "Siguiente historia");
-  nextStoryBtn.textContent = "›";
+  nextStoryBtn.appendChild(crearIcono("icono-chevron-der"));
 
   const storiesFooter = document.createElement("footer");
   storiesFooter.className = "stories-footer";
@@ -1060,7 +1234,7 @@
   const storiesOutroIcon = document.createElement("span");
   storiesOutroIcon.className = "stories-outro-icon";
   storiesOutroIcon.setAttribute("aria-hidden", "true");
-  storiesOutroIcon.textContent = "❤️";
+  storiesOutroIcon.appendChild(crearIcono("icono-corazon"));
 
   const storiesOutroTitle = document.createElement("h3");
   storiesOutroTitle.textContent = "Y esto es solo el comienzo…";
@@ -1071,7 +1245,10 @@
   const storiesOutroAlbum = document.createElement("button");
   storiesOutroAlbum.className = "nav-btn stories-outro-album";
   storiesOutroAlbum.type = "button";
-  storiesOutroAlbum.textContent = "Ver nuestro álbum →";
+  storiesOutroAlbum.append(
+    document.createTextNode("Ver nuestro álbum"),
+    crearIcono("icono-flecha-der")
+  );
 
   const storiesOutroReplay = document.createElement("button");
   storiesOutroReplay.className = "stories-outro-replay";
@@ -1121,13 +1298,21 @@
   }
 
   function actualizarBotonSonido() {
-    muteStoriesBtn.textContent = silenciado ? "🔇" : "🔊";
+    muteStoriesBtn.replaceChildren(
+      crearIcono(silenciado ? "icono-silencio" : "icono-volumen")
+    );
+    muteStoriesBtn.setAttribute(
+      "aria-label",
+      silenciado ? "Activar audio" : "Silenciar audio"
+    );
     muteStoriesBtn.setAttribute("aria-pressed", silenciado ? "true" : "false");
   }
 
   function actualizarBotonPausa() {
     const pausado = storiesVideo.paused || storiesVideo.ended;
-    pauseStoriesBtn.textContent = pausado ? "▶" : "⏸";
+    pauseStoriesBtn.replaceChildren(
+      crearIcono(pausado ? "icono-play" : "icono-pausa")
+    );
     pauseStoriesBtn.setAttribute("aria-label", pausado ? "Reanudar historia" : "Pausar historia");
   }
 
@@ -1253,6 +1438,7 @@
     else storiesVideo.removeAttribute("poster");
     storiesVideo.src = item.src;
     storiesVideo.muted = silenciado;
+    storiesVideo.defaultMuted = silenciado;
     storiesVideo.load();
     actualizarBotonSonido();
     actualizarBotonPausa();
@@ -1647,7 +1833,7 @@
       const sinPoster = document.createElement("span");
       sinPoster.className = "stories-cover-img stories-cover-img-vacia";
       sinPoster.setAttribute("aria-hidden", "true");
-      sinPoster.textContent = "🎬";
+      sinPoster.appendChild(crearIcono("icono-video"));
       boton.appendChild(sinPoster);
     }
 
@@ -1655,7 +1841,9 @@
     top.className = "stories-cover-top";
     const badge = document.createElement("span");
     badge.className = "stories-cover-badge";
-    badge.textContent = "✨ Nuestras historias";
+    const badgeTexto = document.createElement("span");
+    badgeTexto.textContent = "Nuestras historias";
+    badge.append(crearIcono("icono-estrella"), badgeTexto);
     top.appendChild(badge);
 
     const center = document.createElement("span");
@@ -1663,10 +1851,7 @@
     const ring = document.createElement("span");
     ring.className = "stories-cover-ring";
     ring.setAttribute("aria-hidden", "true");
-    const icon = document.createElement("span");
-    icon.className = "stories-cover-playicon";
-    icon.textContent = "▶";
-    ring.appendChild(icon);
+    ring.appendChild(crearIcono("icono-play"));
     const cta = document.createElement("span");
     cta.className = "stories-cover-cta";
     cta.textContent = "Toca para ver";
@@ -1697,6 +1882,13 @@
     const seccionActiva = document.querySelector(".section.active");
     if (seccionActiva && seccionActiva.id !== "section-carta") {
       activarImagenes(seccionActiva);
+    }
+
+    window.addEventListener("resize", solicitarMasonry, { passive: true });
+    window.addEventListener("orientationchange", solicitarMasonry, { passive: true });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(solicitarMasonry).catch(() => {});
     }
   }
 
