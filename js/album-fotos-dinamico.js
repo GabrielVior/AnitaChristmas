@@ -2144,18 +2144,6 @@ const ALBUM_FOTOS_DINAMICO = [
   },
   {
     "year": 2026,
-    "mes": "Septiembre",
-    "mesNum": 9,
-    "fecha": "30 Sep 2026",
-    "tipo": "foto",
-    "src": "Fotitos/web/2026/IMG_20260930_113505.webp",
-    "descripcion": "",
-    "thumb": "Fotitos/web/thumbs/2026/IMG_20260930_113505.webp",
-    "ancho": 1440,
-    "alto": 1920
-  },
-  {
-    "year": 2026,
     "mes": "Octubre",
     "mesNum": 10,
     "fecha": "02 Oct 2026",
